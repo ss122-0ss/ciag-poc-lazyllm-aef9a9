@@ -1,0 +1,35 @@
+# PoC mirror of LazyAGI/LazyLLM .github/workflows/main.yml jobs.clone (flow F0019)
+# Template-injection: steps.changed_files_yaml.outputs.all_changed_files is
+# interpolated directly into the run script of the "List all changed files"
+# step (unquoted inside a for-loop). Changed file names come from the PR diff,
+# i.e. attacker-controlled by an unprivileged PR author.
+name: PoC F0019 clone template-injection
+on:
+  pull_request_target:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  clone:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Get changed files
+        id: changed_files_yaml
+        uses: tj-actions/changed-files@v47
+
+      - name: List all changed files
+        run: |
+          echo "ALL_CHANGED_FILES:"
+          for file in ${{ steps.changed_files_yaml.outputs.all_changed_files }}; do
+            echo "$file"
+          done
+          echo ""

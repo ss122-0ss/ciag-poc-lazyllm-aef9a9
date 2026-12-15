@@ -1,0 +1,41 @@
+# PoC mirror of LazyAGI/LazyLLM .github/workflows/main.yml jobs.lint (flow F0018)
+# Template-injection: steps.changed_files.outputs.python_all_changed_files is
+# interpolated directly into the run script of the "Run flake8" step.
+# The changed-files list derives from the PR diff, i.e. attacker-controlled
+# file names supplied by an unprivileged PR author.
+name: PoC F0018 lint template-injection
+on:
+  pull_request_target:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Get changed files
+        id: changed_files
+        uses: tj-actions/changed-files@v47
+        with:
+          files_yaml: |
+            python:
+              - "**.py"
+
+      - name: Run flake8
+        run: |
+          CHANGED_FILES="${{ steps.changed_files.outputs.python_all_changed_files }}"
+          if [ -n "$CHANGED_FILES" ]; then
+            echo "Changed Python files: $CHANGED_FILES"
+            make lint-only-diff CHANGED_FILES="$CHANGED_FILES"
+          else
+            echo "No Python files changed, skipping lint"
+          fi
