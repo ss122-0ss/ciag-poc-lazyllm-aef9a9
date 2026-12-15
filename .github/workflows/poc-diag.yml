@@ -1,0 +1,10 @@
+name: PoC diagnostic events
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo DIAG-OK
