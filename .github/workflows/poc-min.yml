@@ -1,0 +1,9 @@
+name: PoC minimal trigger test
+on:
+  pull_request_target:
+    branches: [main]
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo MINIMAL-TRIGGER-OK
