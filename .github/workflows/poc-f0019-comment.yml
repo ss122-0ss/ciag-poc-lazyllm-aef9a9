@@ -1,0 +1,45 @@
+# Substitute verification for flow F0019 (upstream: LazyAGI/LazyLLM main.yml jobs.clone,
+# "List all changed files" step, template-injection of steps.changed_files_yaml.outputs.all_changed_files).
+# The upstream trigger pull_request_target ends in startup_failure in this environment,
+# so the REAL issue_comment alternative is used: a privileged base-repository workflow
+# triggered by a PR comment checks out refs/pull/<number>/head (attacker-controlled PR
+# content) and applies the identical vulnerable unquoted for-loop interpolation.
+name: PoC F0019 issue_comment substitute (privileged PR head)
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  clone:
+    if: ${{ github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head (attacker-controlled)
+        uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.issue.number }}/head
+          fetch-depth: 0
+
+      - name: Get changed files (derived from PR head vs base)
+        id: changed_files_yaml
+        run: |
+          git fetch -q origin +refs/heads/main:refs/remotes/origin/main
+          BASE=$(git merge-base refs/remotes/origin/main HEAD)
+          CHANGED=$(git diff --name-only "$BASE" HEAD || true)
+          {
+            echo "all_changed_files<<EOF"
+            echo "$CHANGED"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: List all changed files (vulnerable interpolation, mirrors upstream jobs.clone)
+        run: |
+          echo "ALL_CHANGED_FILES:"
+          for file in ${{ steps.changed_files_yaml.outputs.all_changed_files }}; do
+            echo "$file"
+          done
+          echo ""
